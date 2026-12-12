@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "09872c7bc7ff10242fea63d18398339c6c427215"
+      "sha": "99e7d473d638e473e6306c78752e842856f30a96"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -55,7 +55,7 @@
           }
         ]
       },
-      "sha": "29c67b071951c55bc697a67eb6da381bc1c3313a"
+      "sha": "bf64718128007bece8731cf118e5c20e9d474539"
     },
     "adversarial-review": {
       "version": "0.5.0",
@@ -67,7 +67,7 @@
           }
         ]
       },
-      "sha": "c8699a46399508ff70c27459fec6650c528fdc79"
+      "sha": "f9d45c0e52455a3b402fe75181c6c9d64fefc691"
     },
     "release-management": {
       "version": "0.5.0",

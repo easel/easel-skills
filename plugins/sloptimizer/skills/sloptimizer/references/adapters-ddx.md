@@ -6,17 +6,11 @@ available. Sloptimizer must still work without DDx.
 ## Useful DDx Checks
 
 ```bash
-ddx bead lint <id>
-ddx bead validate-ready <id>
-ddx bead ac-check <id>
-ddx bead review <id> --prose
-ddx doc prose
+ddx doc prose <path>...
+ddx doc prose --changed
 ```
 
 ## Adapter Rules
 
-- Treat DDx bead text as a generic work item plus DDx-specific metadata.
-- Never edit `.ddx/beads.jsonl` manually.
-- Use DDx commands for tracker mutations.
-- Keep sloptimizer findings separate from DDx operator-attention or execution
-  state unless the user explicitly asks to file work.
+- Findings are advisory. Apply the ones that add clarity.
+- Keep `ddx doc prose` findings and sloptimizer findings separate.
