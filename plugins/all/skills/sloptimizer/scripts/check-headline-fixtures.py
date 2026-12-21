@@ -75,9 +75,11 @@ PRESENTATION_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>
 </Relationships>"""
-# One-slide deck whose relationship target is a pack-absolute URI.
+# One-slide deck whose relationship target is a pack-absolute URI. The
+# remaining slide id must reference the absolute-target relationship (rId2);
+# dropping it would let the filename fallback pass even without the fix.
 ABSOLUTE_PRESENTATION_XML = PRESENTATION_XML.replace(
-    '<p:sldId id="257" r:id="rId2"/>', "")
+    '<p:sldId id="256" r:id="rId3"/>', "")
 ABSOLUTE_PRESENTATION_RELS = PRESENTATION_RELS.replace(
     'Target="slides/slide1.xml"', 'Target="/ppt/slides/slide1.xml"').replace(
     '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>\n', "")
