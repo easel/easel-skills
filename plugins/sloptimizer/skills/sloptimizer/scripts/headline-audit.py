@@ -593,11 +593,17 @@ def main() -> int:
     external = args.audience == "external" or (args.audience is None and (args.slide or args.all_lines))
     label_rules = args.slide or args.all_lines or external
 
+    # A missing path is a usage error, never a silent pass; collect them all
+    # up front so one typo cannot hide among valid inputs.
+    missing = [raw for raw in args.paths if not Path(raw).is_file()]
+    if missing:
+        for raw in missing:
+            print(f"headline-audit: no such file: {raw}", file=sys.stderr)
+        return 2
+
     findings: list[dict] = []
     for raw in args.paths:
         path = Path(raw)
-        if not path.is_file():
-            continue
         pool: dict[int, list[tuple[int, str]]] = {}
         shape_at: dict[int, str] = {}
         for line_number, text, kind, section, shape in iter_units(path, args.all_lines, args.slide):

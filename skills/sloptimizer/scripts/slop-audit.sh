@@ -200,9 +200,14 @@ if [[ "${changed}" == true ]]; then
     exit 2
   fi
   args=()
+  # Union of unstaged tracked changes, staged changes, and untracked files;
+  # any one of them alone would otherwise let prose through unchecked.
   while IFS= read -r changed_file; do
     [[ -n "${changed_file}" ]] && args+=("${changed_file}")
-  done < <(git diff --name-only --diff-filter=ACMR | grep -E '\.(md|mdx|txt|rst)$' || true)
+  done < <({ git diff --name-only --diff-filter=ACMR;
+             git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true;
+             git ls-files --others --exclude-standard; } \
+            | sort -u | grep -E '\.(md|mdx|txt|rst)$' || true)
   if [[ "${#args[@]}" -eq 0 ]]; then
     echo "slop-audit: no changed prose files"
     exit 0

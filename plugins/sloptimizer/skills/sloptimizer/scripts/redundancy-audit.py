@@ -45,16 +45,25 @@ def iter_files(paths: list[Path]) -> list[Path]:
 
 
 def changed_files() -> list[Path]:
-    try:
-        raw = subprocess.check_output(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR"],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        )
-    except (OSError, subprocess.CalledProcessError):
-        print("redundancy-audit: --changed requires git inside a work tree", file=sys.stderr)
-        raise SystemExit(2)
-    return [Path(line) for line in raw.splitlines() if Path(line).suffix in PROSE_SUFFIXES]
+    # Union of unstaged tracked changes, staged changes, and untracked files;
+    # any one of them alone would otherwise let prose through unchecked.
+    queries = (
+        ["git", "diff", "--name-only", "--diff-filter=ACMR"],
+        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+        ["git", "ls-files", "--others", "--exclude-standard"],
+    )
+    names: set[str] = set()
+    for index, cmd in enumerate(queries):
+        try:
+            raw = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.CalledProcessError):
+            if index == 0:
+                print("redundancy-audit: --changed requires git inside a work tree", file=sys.stderr)
+                raise SystemExit(2)
+            # e.g. a repo with no commits yet has nothing staged against HEAD.
+            continue
+        names.update(raw.splitlines())
+    return sorted(Path(line) for line in names if Path(line).suffix in PROSE_SUFFIXES)
 
 
 def paragraphs(path: Path) -> list[tuple[str, set[tuple[str, ...]]]]:

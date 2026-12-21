@@ -143,6 +143,21 @@ def run_pptx_absolute_target() -> list[str]:
     return failures
 
 
+def run_missing_path() -> list[str]:
+    """Audit finding 3 (docs/audit-triage.md): a missing path is a usage
+    error (exit 2 with a stderr message), never a silent clean pass."""
+    with tempfile.TemporaryDirectory() as tmp:
+        result = subprocess.run(
+            ["python3", str(HEADLINE_AUDIT), "--all-lines", str(Path(tmp) / "missing.md")],
+            check=False, text=True, capture_output=True)
+    failures = []
+    if result.returncode != 2:
+        failures.append(f"missing-path: expected exit 2, got {result.returncode}")
+    if "no such file" not in result.stderr:
+        failures.append(f"missing-path: no 'no such file' on stderr:\n{result.stderr}")
+    return failures
+
+
 def main() -> int:
     audit = load_audit()
     cases = json.loads(FIXTURES.read_text(encoding="utf-8"))
@@ -166,6 +181,7 @@ def main() -> int:
             failures.append(f"{case['name']}: expected {sorted(expected)}, got {sorted(actual)}")
     failures.extend(run_pptx_smoke())
     failures.extend(run_pptx_absolute_target())
+    failures.extend(run_missing_path())
     if failures:
         print("Headline fixture validation failed:", file=sys.stderr)
         for failure in failures:
