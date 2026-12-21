@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import sys
 import zipfile
@@ -39,7 +40,30 @@ NS = {
 TITLE_TYPES = {"title", "ctrTitle"}
 
 
-def slide_parts(archive: zipfile.ZipFile) -> list[str]:
+def resolve_part(source_part: str, target: str) -> str | None:
+    """Resolve an OPC relationship target to a package part name.
+
+    A leading '/' marks a pack-absolute URI: strip it and use the rest as-is
+    (prefixing 'ppt/' when the producer omitted it). Otherwise join with the
+    source part's directory and normalize '.' and '..' segments, so targets
+    like '../notesSlides/notesSlide1.xml' never double-prefix 'ppt/'.
+    Returns None for empty targets or ones escaping the package.
+    """
+    if not target:
+        return None
+    base = posixpath.dirname(source_part)
+    if target.startswith("/"):
+        path = posixpath.normpath(target.lstrip("/"))
+        if not path.startswith("ppt/"):
+            path = f"ppt/{path}"
+    else:
+        path = posixpath.normpath(posixpath.join(base, target))
+    if path == ".." or path.startswith("../"):
+        return None
+    return path
+
+
+def slide_parts(archive: zipfile.ZipFile, errors: list[str]) -> list[str]:
     """Return slide part names in presentation order."""
     try:
         pres = ET.fromstring(archive.read("ppt/presentation.xml"))
@@ -53,9 +77,13 @@ def slide_parts(archive: zipfile.ZipFile) -> list[str]:
         }
         ordered = []
         for sld in pres.findall(".//p:sldIdLst/p:sldId", NS):
-            target = targets.get(sld.get(f"{{{NS['r']}}}id"), "")
-            if target:
-                ordered.append(target if target.startswith("ppt/") else f"ppt/{target.lstrip('/')}")
+            raw = targets.get(sld.get(f"{{{NS['r']}}}id"), "")
+            part = resolve_part("ppt/presentation.xml", raw)
+            if part is None:
+                if raw:
+                    errors.append(f"ppt/presentation.xml: unresolvable slide target {raw!r}")
+                continue
+            ordered.append(part)
         if ordered:
             return ordered
     names = [n for n in archive.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
@@ -120,7 +148,7 @@ def slide_markdown(root: ET.Element, index: int, with_ids: bool) -> list[str]:
     return out
 
 
-def notes_markdown(archive: zipfile.ZipFile, slide_part: str) -> list[str]:
+def notes_markdown(archive: zipfile.ZipFile, slide_part: str, errors: list[str]) -> list[str]:
     rels_name = slide_part.replace("ppt/slides/", "ppt/slides/_rels/") + ".rels"
     try:
         rels = ET.fromstring(archive.read(rels_name))
@@ -128,11 +156,14 @@ def notes_markdown(archive: zipfile.ZipFile, slide_part: str) -> list[str]:
         return []
     for rel in rels.findall("rel:Relationship", NS):
         if rel.get("Type", "").endswith("/notesSlide"):
-            target = rel.get("Target", "")
-            part = "ppt/" + target.replace("../", "") if target.startswith("..") else target
+            part = resolve_part(slide_part, rel.get("Target", ""))
+            if part is None:
+                errors.append(f"{slide_part}: unresolvable notes target {rel.get('Target', '')!r}")
+                return []
             try:
                 root = ET.fromstring(archive.read(part))
             except KeyError:
+                errors.append(f"missing notes part: {part}")
                 return []
             lines: list[str] = []
             for sp in root.iter(f"{{{NS['p']}}}sp"):
@@ -143,26 +174,29 @@ def notes_markdown(archive: zipfile.ZipFile, slide_part: str) -> list[str]:
     return []
 
 
-def convert(path: Path, with_ids: bool = True, notes: bool = False) -> str:
+def convert(path: Path, with_ids: bool = True, notes: bool = False) -> tuple[str, list[str]]:
     out: list[str] = []
+    errors: list[str] = []
     with zipfile.ZipFile(path) as archive:
-        for index, part in enumerate(slide_parts(archive), 1):
+        for index, part in enumerate(slide_parts(archive, errors), 1):
             try:
                 root = ET.fromstring(archive.read(part))
             except KeyError:
+                # Never skip silently: an unreadable part would shrink the audit.
+                errors.append(f"missing slide part: {part}")
                 continue
             if index > 1:
                 out.append("---")
                 out.append("")
             out.extend(slide_markdown(root, index, with_ids))
             if notes:
-                note_lines = notes_markdown(archive, part)
+                note_lines = notes_markdown(archive, part, errors)
                 if note_lines:
                     out.append("<!-- notes -->")
                     out.extend(note_lines)
                     out.append("")
     text = "\n".join(out).rstrip() + "\n"
-    return re.sub(r"\n{3,}", "\n\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text), errors
 
 
 def main() -> int:
@@ -177,7 +211,11 @@ def main() -> int:
     if not deck.is_file() or not zipfile.is_zipfile(deck):
         print(f"pptx-text: {deck} is not a .pptx file", file=sys.stderr)
         return 2
-    text = convert(deck, with_ids=not args.no_ids, notes=args.notes)
+    text, errors = convert(deck, with_ids=not args.no_ids, notes=args.notes)
+    if errors:
+        for error in errors:
+            print(f"pptx-text: {error}", file=sys.stderr)
+        return 1
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
     else:
