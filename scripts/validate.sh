@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+bash scripts/check-comments.sh
+
 # Ensure marketplace wrappers and plugin-index match skills/.
 bash scripts/check-generated.sh
 

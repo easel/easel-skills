@@ -26,6 +26,15 @@ skill explicitly declares an integration dependency.
   (`python3 scripts/…`), not monorepo-rooted paths like
   `python3 skills/<name>/scripts/…`.
 
+## Comment and suppression contract
+
+- Comments only for URL-backed external quirks, Rust `// SAFETY:` notes,
+  non-obvious `@covers`/ADR/CONTRACT/TD references, public API docs for
+  externally consumed libraries, license headers, and build directives.
+- Every suppression carries a reason.
+- No history, bead IDs, review findings, dividers, commented-out code, or
+  unlinked TODOs.
+
 ## Verification
 
 Edit skills only under `skills/`. Marketplace wrappers under `plugins/*/skills/`

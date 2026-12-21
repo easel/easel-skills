@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,6 +34,8 @@ jobs:
           vale --version
 
       - name: Validate package and skills
+        env:
+          CHECK_COMMENTS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash scripts/validate.sh
 
       - name: Validate Grok plugin manifests
