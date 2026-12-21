@@ -199,15 +199,25 @@ if [[ "${changed}" == true ]]; then
     echo "slop-audit: --changed requires git inside a work tree" >&2
     exit 2
   fi
-  args=()
   # Union of unstaged tracked changes, staged changes, and untracked files;
   # any one of them alone would otherwise let prose through unchecked.
-  while IFS= read -r changed_file; do
-    [[ -n "${changed_file}" ]] && args+=("${changed_file}")
-  done < <({ git diff --name-only --diff-filter=ACMR;
-             git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true;
-             git ls-files --others --exclude-standard; } \
-            | sort -u | grep -E '\.(md|mdx|txt|rst)$' || true)
+  # -z keeps non-ASCII names unquoted; paths are repo-root-relative, so
+  # resolve them against the top level to work from any subdirectory; skip
+  # entries that no longer exist (e.g. staged and then moved away).
+  repo_root="$(git rev-parse --show-toplevel)"
+  args=()
+  while IFS= read -r -d '' changed_file; do
+    [[ -n "${changed_file}" ]] || continue
+    case "${changed_file}" in
+      *.md|*.mdx|*.txt|*.rst) ;;
+      *) continue ;;
+    esac
+    abs_path="${repo_root}/${changed_file}"
+    [[ -f "${abs_path}" ]] || continue
+    args+=("${abs_path}")
+  done < <({ git diff -z --name-only --diff-filter=ACMR;
+             git diff --cached -z --name-only --diff-filter=ACMR 2>/dev/null || true;
+             git ls-files -z --others --exclude-standard --full-name; } | sort -uz || true)
   if [[ "${#args[@]}" -eq 0 ]]; then
     echo "slop-audit: no changed prose files"
     exit 0
