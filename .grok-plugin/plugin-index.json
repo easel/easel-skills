@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "1c254c540b90d031c11b861279f0deae26c24798"
+      "sha": "dd02fb2e662f3f0d4afd1860217b48c7d0665923"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -115,7 +115,7 @@
           }
         ]
       },
-      "sha": "5bf4f7bbe3c9753f06db8ea1433c84600495d881"
+      "sha": "90cb4ec4cd6785e20219fda3607cbfb02f0484c0"
     },
     "data-mapping": {
       "version": "0.5.0",

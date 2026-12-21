@@ -38,6 +38,8 @@ def column_names(value: Any) -> set[str]:
     if isinstance(value, dict):
         raw_columns = (
             value.get("columns")
+            or value.get("cols")
+            or value.get("col")
             or value.get("fields")
             or value.get("schema")
             or value.get("properties")
@@ -122,6 +124,21 @@ def main() -> int:
     tables = table_records(load_json(schema_path))
     if not tables:
         raise SystemExit("No tables found in schema JSON")
+
+    tables_without_columns = sorted(
+        name for name, columns in tables.items() if not columns
+    )
+    if tables_without_columns:
+        message = (
+            "Warning: table(s) have no parseable columns; "
+            "check schema column keys (columns, cols, col, fields, schema, properties): "
+            + ", ".join(tables_without_columns)
+        )
+        if args.json:
+            print(json.dumps({"error": message, "tables_without_columns": tables_without_columns}, indent=2))
+        else:
+            print(message, file=sys.stderr)
+        return 2
 
     mentioned = markdown_identifiers(docs_path)
     schema_tables = set(tables)
