@@ -35,6 +35,9 @@ scripts/slop-audit.sh --target slide deck.md
 scripts/slop-audit.sh deck.pptx
 ```
 
+`--changed` covers every prose file changed in the work tree, staged in the
+index, or untracked, so none of the three can slip through unchecked.
+
 The output is Vale's normal text output followed by the raw-profile and
 headline findings. Use the findings as a review aid, not as an automatic
 rewrite contract.

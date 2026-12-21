@@ -87,6 +87,7 @@ trap 'rm -rf "${tmp_dir}"' EXIT
 has_pptx=false
 path_map="${tmp_dir}/paths.sed"
 : > "${path_map}"
+total_shapes=0
 for index in "${!args[@]}"; do
   path="${args[$index]}"
   if [[ "${path}" == *.pptx ]]; then
@@ -99,11 +100,18 @@ for index in "${!args[@]}"; do
     out="${tmp_dir}/pptx/${index}/$(basename "${path%.pptx}").md"
     python3 "${script_dir}/pptx-text.py" "${path}" "${out}"
     slides="$(grep -c '^<!-- slide [0-9]*: shape' "${out}" || true)"
+    total_shapes=$(( total_shapes + ${slides:-0} ))
     echo "slop-audit: ${path}: ${slides} text shapes extracted; line numbers refer to 'scripts/pptx-text.py ${path}', findings name the slide and shape" >&2
     printf 's|%s|%s|g\n' "${out}" "${path}" >> "${path_map}"
     args[$index]="${out}"
   fi
 done
+if [[ "${has_pptx}" == true && "${total_shapes}" -eq 0 ]]; then
+  # A deck that yields no text would otherwise audit clean without any of its
+  # content being checked; treat an empty extraction as a failure.
+  echo "slop-audit: no text shapes extracted from the deck(s); refusing to report a clean audit" >&2
+  exit 2
+fi
 if [[ "${has_pptx}" == true && "${target_explicit}" == false ]]; then
   target="slide"
 fi
@@ -191,10 +199,25 @@ if [[ "${changed}" == true ]]; then
     echo "slop-audit: --changed requires git inside a work tree" >&2
     exit 2
   fi
+  # Union of unstaged tracked changes, staged changes, and untracked files;
+  # any one of them alone would otherwise let prose through unchecked.
+  # -z keeps non-ASCII names unquoted; paths are repo-root-relative, so
+  # resolve them against the top level to work from any subdirectory; skip
+  # entries that no longer exist (e.g. staged and then moved away).
+  repo_root="$(git rev-parse --show-toplevel)"
   args=()
-  while IFS= read -r changed_file; do
-    [[ -n "${changed_file}" ]] && args+=("${changed_file}")
-  done < <(git diff --name-only --diff-filter=ACMR | grep -E '\.(md|mdx|txt|rst)$' || true)
+  while IFS= read -r -d '' changed_file; do
+    [[ -n "${changed_file}" ]] || continue
+    case "${changed_file}" in
+      *.md|*.mdx|*.txt|*.rst) ;;
+      *) continue ;;
+    esac
+    abs_path="${repo_root}/${changed_file}"
+    [[ -f "${abs_path}" ]] || continue
+    args+=("${abs_path}")
+  done < <({ git diff -z --name-only --diff-filter=ACMR;
+             git diff --cached -z --name-only --diff-filter=ACMR 2>/dev/null || true;
+             git ls-files -z --others --exclude-standard --full-name; } | sort -uz || true)
   if [[ "${#args[@]}" -eq 0 ]]; then
     echo "slop-audit: no changed prose files"
     exit 0

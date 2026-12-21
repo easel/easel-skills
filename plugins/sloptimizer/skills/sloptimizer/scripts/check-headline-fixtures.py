@@ -75,6 +75,14 @@ PRESENTATION_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>
 </Relationships>"""
+# One-slide deck whose relationship target is a pack-absolute URI. The
+# remaining slide id must reference the absolute-target relationship (rId2);
+# dropping it would let the filename fallback pass even without the fix.
+ABSOLUTE_PRESENTATION_XML = PRESENTATION_XML.replace(
+    '<p:sldId id="256" r:id="rId3"/>', "")
+ABSOLUTE_PRESENTATION_RELS = PRESENTATION_RELS.replace(
+    'Target="slides/slide1.xml"', 'Target="/ppt/slides/slide1.xml"').replace(
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>\n', "")
 
 
 def run_pptx_smoke() -> list[str]:
@@ -110,6 +118,46 @@ def run_pptx_smoke() -> list[str]:
     return []
 
 
+def run_pptx_absolute_target() -> list[str]:
+    """A deck with pack-absolute slide targets must still extract its text.
+
+    Audit finding 2 (docs/audit-triage.md): an absolute target like
+    /ppt/slides/slide1.xml used to be double-prefixed and skipped silently,
+    so the audit could pass clean on unchecked text.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        deck = Path(tmp) / "absolute.pptx"
+        with zipfile.ZipFile(deck, "w") as archive:
+            archive.writestr("ppt/presentation.xml", ABSOLUTE_PRESENTATION_XML)
+            archive.writestr("ppt/_rels/presentation.xml.rels", ABSOLUTE_PRESENTATION_RELS)
+            archive.writestr("ppt/slides/slide1.xml", SLIDE_XML.format(
+                title="Use cases", line1="Five checks built so far; one is in use.", line2="IN USE"))
+        result = subprocess.run(["python3", str(PPTX_TEXT), str(deck)], check=False, text=True, capture_output=True)
+    if result.returncode != 0:
+        return [f"pptx absolute-target: extraction exited {result.returncode}: {result.stderr}"]
+    failures = []
+    for marker in ("# Use cases", "Five checks built so far; one is in use.",
+                   '<!-- slide 1: shape 3 "TextBox 2" -->'):
+        if marker not in result.stdout:
+            failures.append(f"pptx absolute-target: missing {marker!r} in:\n{result.stdout}")
+    return failures
+
+
+def run_missing_path() -> list[str]:
+    """Audit finding 3 (docs/audit-triage.md): a missing path is a usage
+    error (exit 2 with a stderr message), never a silent clean pass."""
+    with tempfile.TemporaryDirectory() as tmp:
+        result = subprocess.run(
+            ["python3", str(HEADLINE_AUDIT), "--all-lines", str(Path(tmp) / "missing.md")],
+            check=False, text=True, capture_output=True)
+    failures = []
+    if result.returncode != 2:
+        failures.append(f"missing-path: expected exit 2, got {result.returncode}")
+    if "no such file" not in result.stderr:
+        failures.append(f"missing-path: no 'no such file' on stderr:\n{result.stderr}")
+    return failures
+
+
 def main() -> int:
     audit = load_audit()
     cases = json.loads(FIXTURES.read_text(encoding="utf-8"))
@@ -132,6 +180,8 @@ def main() -> int:
         if actual != expected:
             failures.append(f"{case['name']}: expected {sorted(expected)}, got {sorted(actual)}")
     failures.extend(run_pptx_smoke())
+    failures.extend(run_pptx_absolute_target())
+    failures.extend(run_missing_path())
     if failures:
         print("Headline fixture validation failed:", file=sys.stderr)
         for failure in failures:

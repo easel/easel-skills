@@ -45,16 +45,39 @@ def iter_files(paths: list[Path]) -> list[Path]:
 
 
 def changed_files() -> list[Path]:
+    # Union of unstaged tracked changes, staged changes, and untracked files;
+    # any one of them alone would otherwise let prose through unchecked.
+    # -z keeps non-ASCII names unquoted; paths are repo-root-relative, so
+    # resolve them against the top level to work from any subdirectory; skip
+    # entries that no longer exist (e.g. staged and then moved away).
+    def run_git(args: list[str], nul: bool = False) -> str:
+        cmd = ["git", *args] + (["-z"] if nul else [])
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+
     try:
-        raw = subprocess.check_output(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR"],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        )
+        top = Path(run_git(["rev-parse", "--show-toplevel"]).strip())
     except (OSError, subprocess.CalledProcessError):
         print("redundancy-audit: --changed requires git inside a work tree", file=sys.stderr)
         raise SystemExit(2)
-    return [Path(line) for line in raw.splitlines() if Path(line).suffix in PROSE_SUFFIXES]
+
+    queries = (
+        ["diff", "--name-only", "--diff-filter=ACMR"],
+        ["diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+        ["ls-files", "--others", "--exclude-standard", "--full-name"],
+    )
+    names: set[str] = set()
+    for index, query in enumerate(queries):
+        try:
+            raw = run_git(query, nul=True)
+        except (OSError, subprocess.CalledProcessError):
+            if index == 0:
+                print("redundancy-audit: --changed requires git inside a work tree", file=sys.stderr)
+                raise SystemExit(2)
+            # e.g. a repo with no commits yet has nothing staged against HEAD.
+            continue
+        names.update(name for name in raw.split("\0") if name)
+    return sorted(top / name for name in names
+                  if Path(name).suffix in PROSE_SUFFIXES and (top / name).is_file())
 
 
 def paragraphs(path: Path) -> list[tuple[str, set[tuple[str, ...]]]]:

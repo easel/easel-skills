@@ -10,6 +10,8 @@ while IFS= read -r -d '' script; do
   bash -n "$script"
 done < <(find scripts skills -name '*.sh' -print0)
 python3 skills/sloptimizer/scripts/check-vale-fixtures.py
+python3 skills/sloptimizer/tests/test_prepare_vale_inputs.py
+python3 skills/sloptimizer/tests/test_changed_prose.py
 python3 skills/sloptimizer/scripts/check-headline-fixtures.py
 python3 skills/sloptimizer/scripts/redundancy-audit.py skills --threshold 0.95 --top 5
 
