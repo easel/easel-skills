@@ -1,45 +1,49 @@
 #!/usr/bin/env bash
 # Fail when generated packaging artifacts drift from skills/.
 #
-# Re-runs prepare, then checks marketplace skill copies and the Grok plugin
-# index for unstaged or untracked drift (when a git checkout exists). Fully
-# staged prepare output is allowed so local validation can pass before commit.
+# Materializes prepared output into a throwaway directory (via prepare.sh
+# --dest) and compares it against the worktree copies under plugins/ and
+# .grok-plugin/plugin-index.json. Nothing in the repository is rewritten here;
+# run scripts/prepare.sh explicitly to refresh generated artifacts in place.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-bash scripts/prepare.sh
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/easel-prepared.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "OK: skipped generated-artifact cleanliness check (not a git checkout)"
-  exit 0
+# Seed the staging tree with the current wrapper copies so the prepared
+# result can be compared file-for-file against the worktree.
+if [[ -d plugins ]]; then
+  cp -R plugins "$TMP/"
 fi
 
-paths=(
-  .grok-plugin/plugin-index.json
-)
-while IFS= read -r -d '' dir; do
-  paths+=("$dir")
-done < <(find plugins -mindepth 2 -maxdepth 2 -type d -name skills -print0 2>/dev/null || true)
+bash scripts/prepare.sh --dest "$TMP"
 
-dirty_lines=()
-while IFS= read -r line; do
-  [[ -z "$line" ]] && continue
-  # git status --porcelain: XY path
-  # X = index, Y = worktree. Allow fully staged changes (Y is space).
-  # Reject untracked (??) and any worktree modification (Y not space).
-  xy="${line:0:2}"
-  if [[ "$xy" == "??" || "${xy:1:1}" != " " ]]; then
-    dirty_lines+=("$line")
+drift_lines=()
+
+if [[ -d "$TMP/plugins" || -d "$ROOT/plugins" ]] \
+  && ! plugin_diff="$(diff -rq "$TMP/plugins" "$ROOT/plugins" 2>&1)"; then
+  drift_lines+=("plugins/ differs from freshly prepared output:")
+  drift_lines+=("$plugin_diff")
+fi
+
+# Plugin shas in the index require git; outside a checkout the comparison
+# would produce false positives, so only the wrapper trees are checked.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if ! cmp -s "$TMP/.grok-plugin/plugin-index.json" "$ROOT/.grok-plugin/plugin-index.json"; then
+    drift_lines+=(".grok-plugin/plugin-index.json differs from freshly prepared output")
   fi
-done < <(git status --porcelain --untracked-files=normal -- "${paths[@]}")
+else
+  echo "note: skipping plugin-index.json comparison (not a git checkout)"
+fi
 
-if [[ ${#dirty_lines[@]} -gt 0 ]]; then
-  echo "FAIL: generated packaging artifacts have unstaged or untracked drift." >&2
-  echo "Run: bash scripts/prepare.sh && git add plugins/*/skills .grok-plugin" >&2
+if [[ ${#drift_lines[@]} -gt 0 ]]; then
+  echo "FAIL: generated packaging artifacts have drifted from skills/." >&2
+  echo "Run: bash scripts/prepare.sh && git add plugins .grok-plugin" >&2
   echo >&2
-  printf '%s\n' "${dirty_lines[@]}" >&2
+  printf '%s\n' "${drift_lines[@]}" >&2
   exit 1
 fi
 
