@@ -53,6 +53,38 @@ class CheckTableDocsTests(unittest.TestCase):
             combined,
         )
 
+    def test_no_tables_exits_2(self):
+        result = self.run_script([], "# docs\n")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("No tables found", result.stderr)
+
+    def test_zero_column_table_exits_2(self):
+        schema = {"tables": [{"name": "orders"}]}
+        result = self.run_script(schema, "# docs\n\norders\n")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+
+    def test_invalid_json_exits_2(self):
+        result = self.run_script_raw("{not json", "# docs\n")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+
+    def test_missing_docs_exit_1(self):
+        schema = {"tables": [{"name": "orders", "cols": ["id"]}]}
+        result = self.run_script(schema, "# docs\n")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def run_script_raw(self, schema_text: str, docs_text: str) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            schema_path = Path(tmp) / "schema.json"
+            docs_path = Path(tmp) / "docs.md"
+            schema_path.write_text(schema_text, encoding="utf-8")
+            docs_path.write_text(docs_text, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(SCRIPT), "--schema", str(schema_path), "--docs", str(docs_path)],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
