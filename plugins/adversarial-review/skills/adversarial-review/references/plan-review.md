@@ -63,15 +63,18 @@ anchored on its own assumptions. Keep the fresh-eyes reviewer isolated:
 - write the result to a separate file or transcript;
 - aggregate only after the independent pass is complete.
 
-Example direct harness commands:
+Example direct harness commands. Write the brief to `review-target.md` and
+require it to exist and be non-empty before invoking any reviewer:
 
 ```bash
-grok -p "$(cat review-target.md)" > findings-grok.md
-claude -p "$(cat review-target.md)" > findings-claude.md
+test -s review-target.md || { echo 'missing review brief' >&2; exit 1; }
+grok --prompt-file review-target.md > findings-grok.md
+claude -p < review-target.md > findings-claude.md
 ```
 
-Adjust flags to the local harness. The required property is independence, not a
-specific tool.
+Adjust flags to the local harness, and pass the brief through a prompt-file
+flag or stdin redirection rather than interpolating its contents into the
+command line. The required property is independence, not a specific tool.
 
 ## Evidence-Gated Incorporation
 

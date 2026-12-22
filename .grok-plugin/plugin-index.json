@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "366791cb1f834f4fa587fdf3d18a0f2000cdf4a2"
+      "sha": "035ed8b5bb91be16b825fb4d13be2053d253f399"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -67,7 +67,7 @@
           }
         ]
       },
-      "sha": "f9d45c0e52455a3b402fe75181c6c9d64fefc691"
+      "sha": "6bf85edcdbd39f5f4952e34ae8b9f4a85150b55b"
     },
     "release-management": {
       "version": "0.5.0",
