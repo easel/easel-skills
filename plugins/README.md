@@ -24,8 +24,8 @@ bash scripts/validate.sh
 ```
 
 `prepare.sh` syncs wrapper skill trees and rewrites the Grok plugin index.
-`validate.sh` re-runs prepare and fails if generated paths have unstaged
-packaging drift.
+`validate.sh` generates a fresh copy in a temporary directory, compares it with
+the checked-in generated paths, and fails on any difference. It writes nothing.
 
 ## Local development
 
