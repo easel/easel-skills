@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "fd3b676da99734dde782f29bae616147e22dbe03"
+      "sha": "366791cb1f834f4fa587fdf3d18a0f2000cdf4a2"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -79,7 +79,7 @@
           }
         ]
       },
-      "sha": "7851e9d06acc3fbcabe4cf122c1081da45446186"
+      "sha": "657d1e371899f1d3f4901a2534b53c22f8c7575f"
     },
     "repo-triage": {
       "version": "0.5.0",
