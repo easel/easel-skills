@@ -16,10 +16,12 @@ IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_.$-]*")
 def load_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise SystemExit(f"Could not read schema: {exc}") from exc
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"Could not read schema: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
     except json.JSONDecodeError as exc:
-        raise SystemExit(f"Invalid JSON schema: {exc}") from exc
+        print(f"Invalid JSON schema: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
 
 
 def as_name(value: Any) -> str | None:
@@ -123,7 +125,8 @@ def main() -> int:
     docs_path = Path(args.docs)
     tables = table_records(load_json(schema_path))
     if not tables:
-        raise SystemExit("No tables found in schema JSON")
+        print("No tables found in schema JSON", file=sys.stderr)
+        return 2
 
     tables_without_columns = sorted(
         name for name, columns in tables.items() if not columns

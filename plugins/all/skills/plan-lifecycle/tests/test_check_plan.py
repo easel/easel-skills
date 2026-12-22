@@ -36,6 +36,15 @@ class CheckPlanTests(unittest.TestCase):
             self.assertIn(f"{path}: cannot read file:", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
 
+    def test_non_utf8_file_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "plan.md"
+            path.write_bytes(b"# Goal\n\xff\xfe\x80\n")
+            result = self.run_script(path)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(f"{path}: cannot read file:", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_valid_plan_still_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "plan.md"

@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "3ec7f01eca4ad391ec73d031e918870349d18983"
+      "sha": "76b60b162f2963a0c33a327e66a33787b1aad68c"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -103,7 +103,7 @@
           }
         ]
       },
-      "sha": "36bbdb2223623371fc2018d35ec4566c12349091"
+      "sha": "8b4ccea9f0ac6cf9d4f5b81f50d58d0c9c41db0b"
     },
     "data-documentation": {
       "version": "0.5.0",
@@ -115,7 +115,7 @@
           }
         ]
       },
-      "sha": "2a9ad32bccc7a5cdcf30e7b9bb7c9fbef5c9f284"
+      "sha": "7ebec6435c4b753c99296c3c571267a9a99c572a"
     },
     "data-mapping": {
       "version": "0.5.0",
@@ -151,7 +151,7 @@
           }
         ]
       },
-      "sha": "4f91a12c2a5141542b3f2b5caed8573af6569717"
+      "sha": "5e15d0123ae5ef45c58998787f7e3bb1ed6fa837"
     }
   }
 }

@@ -64,7 +64,9 @@ def _validate_expectation(item: Any, index: int) -> list[str]:
         errors.append(f"{prefix}.kwargs is required")
     elif not isinstance(kwargs, dict):
         errors.append(f"{prefix}.kwargs must be an object")
-    elif isinstance(expectation_type, str) and "column" in expectation_type:
+    elif isinstance(expectation_type, str) and expectation_type.startswith(
+        "expect_column_"
+    ):
         if not kwargs:
             errors.append(
                 f"{prefix}.kwargs must not be empty for column expectations"
