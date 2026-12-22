@@ -29,7 +29,11 @@ def main(argv: list[str]) -> int:
         return 2
 
     path = Path(argv[1])
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"{path}: cannot read file: {exc}", file=sys.stderr)
+        return 2
     headings = {normalize(match.group(1)) for match in SECTION_RE.finditer(text)}
 
     missing: list[str] = []
