@@ -59,10 +59,22 @@ def _validate_expectation(item: Any, index: int) -> list[str]:
     if not isinstance(expectation_type, str) or not expectation_type.strip():
         errors.append(f"{prefix}.expectation_type must be a non-empty string")
 
+    kwargs = item.get("kwargs")
     if "kwargs" not in item:
         errors.append(f"{prefix}.kwargs is required")
-    elif not isinstance(item["kwargs"], dict):
+    elif not isinstance(kwargs, dict):
         errors.append(f"{prefix}.kwargs must be an object")
+    elif isinstance(expectation_type, str) and expectation_type.startswith(
+        "expect_column_"
+    ):
+        if not kwargs:
+            errors.append(
+                f"{prefix}.kwargs must not be empty for column expectations"
+            )
+        elif "column" not in kwargs:
+            errors.append(
+                f"{prefix}.kwargs must contain 'column' for column expectations"
+            )
 
     meta = item.get("meta")
     if meta is not None and not isinstance(meta, dict):
@@ -71,7 +83,18 @@ def _validate_expectation(item: Any, index: int) -> list[str]:
     unexpected_keys = sorted(
         key
         for key in item
-        if key not in {"expectation_type", "type", "kwargs", "meta", "notes"}
+        if key
+        not in {
+            "expectation_type",
+            "type",
+            "kwargs",
+            "meta",
+            "notes",
+            "id",
+            "comment",
+            "description",
+            "severity",
+        }
     )
     if unexpected_keys:
         joined = ", ".join(unexpected_keys)

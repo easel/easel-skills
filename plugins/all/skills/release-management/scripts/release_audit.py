@@ -13,7 +13,7 @@ from typing import Any
 SEMVER_RE = re.compile(r"\b(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+][0-9A-Za-z.-]+)?\b")
 
 
-def run_git(root: Path, *args: str) -> str:
+def run_git(root: Path, *args: str) -> str | None:
     try:
         result = subprocess.run(
             ["git", *args],
@@ -24,9 +24,9 @@ def run_git(root: Path, *args: str) -> str:
             timeout=10,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return ""
+        return None
     if result.returncode != 0:
-        return ""
+        return None
     return result.stdout.strip()
 
 
@@ -50,6 +50,19 @@ def text_version(path: Path) -> str | None:
     return match.group(0) if match else None
 
 
+def plugin_index_versions(path: Path, rel: str) -> list[dict[str, str]]:
+    data = load_json(path)
+    if not data or not isinstance(data.get("plugins"), dict):
+        return []
+    records: list[dict[str, str]] = []
+    for name, entry in sorted(data["plugins"].items()):
+        if isinstance(entry, dict):
+            version = entry.get("version")
+            if isinstance(version, str) and version:
+                records.append({"path": f"{rel}#plugins.{name}", "version": version})
+    return records
+
+
 def version_sources(root: Path) -> list[dict[str, str]]:
     candidates = [
         "package.json",
@@ -64,6 +77,9 @@ def version_sources(root: Path) -> list[dict[str, str]]:
     for rel in candidates:
         path = root / rel
         if not path.is_file():
+            continue
+        if rel == ".grok-plugin/plugin-index.json":
+            records.extend(plugin_index_versions(path, rel))
             continue
         version = None
         if path.suffix == ".json":
@@ -128,26 +144,40 @@ def main() -> int:
     branch = run_git(root, "branch", "--show-current")
     upstream = run_git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
     tags = run_git(root, "tag", "--sort=-version:refname")
-    recent_tags = tags.splitlines()[:5] if tags else []
+    git_readable = all(value is not None for value in (status, branch, tags))
+    status_text = status or ""
+    branch_text = branch or ""
+    upstream_text = upstream or ""
+    tags_text = tags or ""
+    recent_tags = tags_text.splitlines()[:5] if tags_text else []
 
     versions = version_sources(root)
-    version_values = sorted({record["version"] for record in versions})
+    marketplace = marketplace_entries(root)
+    version_values = sorted(
+        {record["version"] for record in versions}
+        | {
+            entry["version"]
+            for entry in marketplace
+            if isinstance(entry.get("version"), str) and entry["version"]
+        }
+    )
+    versions_consistent = git_readable and len(version_values) <= 1
     packaging = packaging_artifacts(root)
     report = {
         "repo": str(root),
-        "branch": branch,
-        "upstream": upstream,
-        "dirty": bool(status),
-        "status": status.splitlines(),
+        "branch": branch_text,
+        "upstream": upstream_text,
+        "dirty": bool(status_text),
+        "status": status_text.splitlines(),
         "version_sources": versions,
-        "versions_consistent": len(version_values) <= 1,
+        "versions_consistent": versions_consistent,
         "distinct_versions": version_values,
         "recent_tags": recent_tags,
-        "marketplace_entries": marketplace_entries(root),
+        "marketplace_entries": marketplace,
         "packaging": packaging,
     }
     print(json.dumps(report, indent=2))
-    return 0
+    return 0 if versions_consistent else 1
 
 
 if __name__ == "__main__":

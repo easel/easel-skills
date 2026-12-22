@@ -11,7 +11,7 @@ import sys
 from typing import Any
 
 
-def git(args: list[str], cwd: str) -> tuple[int, str, str]:
+def git(args: list[str], cwd: str, *, strip: bool = True) -> tuple[int, str, str]:
     proc = subprocess.run(
         ["git", *args],
         cwd=cwd,
@@ -20,11 +20,12 @@ def git(args: list[str], cwd: str) -> tuple[int, str, str]:
         stderr=subprocess.PIPE,
         check=False,
     )
-    return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    out = proc.stdout.strip() if strip else proc.stdout
+    return proc.returncode, out, proc.stderr.strip()
 
 
-def git_out(args: list[str], cwd: str) -> str | None:
-    code, out, _err = git(args, cwd)
+def git_out(args: list[str], cwd: str, *, strip: bool = True) -> str | None:
+    code, out, _err = git(args, cwd, strip=strip)
     if code != 0:
         return None
     return out
@@ -34,6 +35,32 @@ def split_lines(value: str | None) -> list[str]:
     if not value:
         return []
     return [line for line in value.splitlines() if line]
+
+
+def parse_name_status_z(output: str | None) -> list[dict[str, str]]:
+    if not output:
+        return []
+    fields = output.split("\x00")
+    entries: list[dict[str, str]] = []
+    index = 0
+    while index < len(fields):
+        status = fields[index]
+        if not status:
+            index += 1
+            continue
+        if status[0] in ("R", "C"):
+            if index + 2 >= len(fields):
+                break
+            entries.append(
+                {"status": status, "path": fields[index + 2], "old_path": fields[index + 1]}
+            )
+            index += 3
+        else:
+            if index + 1 >= len(fields):
+                break
+            entries.append({"status": status, "path": fields[index + 1]})
+            index += 2
+    return entries
 
 
 def short_sha(ref: str | None, cwd: str) -> str | None:
@@ -162,7 +189,9 @@ def main() -> int:
     if base and ref_exists(base, repo_root):
         ahead_behind_counts = ahead_behind("HEAD", base, repo_root)
         merge_base = git_out(["merge-base", "HEAD", base], repo_root)
-        diff_files = split_lines(git_out(["diff", "--name-status", f"{base}...HEAD"], repo_root))
+        diff_files = parse_name_status_z(
+            git_out(["diff", "--name-status", "-z", f"{base}...HEAD"], repo_root, strip=False)
+        )
         ahead_commits = split_lines(
             git_out(["log", "--oneline", "--decorate=no", f"{base}..HEAD", f"--max-count={args.limit}"], repo_root)
         )

@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "493baa595c47347aca39f070eb6019c8a14ae6f2"
+      "sha": "76b60b162f2963a0c33a327e66a33787b1aad68c"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -67,7 +67,7 @@
           }
         ]
       },
-      "sha": "f9d45c0e52455a3b402fe75181c6c9d64fefc691"
+      "sha": "6bf85edcdbd39f5f4952e34ae8b9f4a85150b55b"
     },
     "release-management": {
       "version": "0.5.0",
@@ -79,7 +79,7 @@
           }
         ]
       },
-      "sha": "7851e9d06acc3fbcabe4cf122c1081da45446186"
+      "sha": "657d1e371899f1d3f4901a2534b53c22f8c7575f"
     },
     "repo-triage": {
       "version": "0.5.0",
@@ -91,7 +91,7 @@
           }
         ]
       },
-      "sha": "25503da2b1c0caa14c143e047f1c5ea87413ea21"
+      "sha": "ef1732e77f4b1ca06adc1b9819c5fb3648776078"
     },
     "data-quality": {
       "version": "0.5.0",
@@ -103,7 +103,7 @@
           }
         ]
       },
-      "sha": "25d382f8c4d44dcd397839afb80c8510567034a7"
+      "sha": "8b4ccea9f0ac6cf9d4f5b81f50d58d0c9c41db0b"
     },
     "data-documentation": {
       "version": "0.5.0",
@@ -115,7 +115,7 @@
           }
         ]
       },
-      "sha": "5bf4f7bbe3c9753f06db8ea1433c84600495d881"
+      "sha": "7ebec6435c4b753c99296c3c571267a9a99c572a"
     },
     "data-mapping": {
       "version": "0.5.0",
@@ -127,7 +127,7 @@
           }
         ]
       },
-      "sha": "dd6ef70384f067cc7ee36e01b729b5884bdb2a02"
+      "sha": "408127abfa8836757efda04d3bc059cc1ef12db9"
     },
     "research-review": {
       "version": "0.5.0",
@@ -139,7 +139,7 @@
           }
         ]
       },
-      "sha": "ce77cc3b3140aa22a1ce398d74b0ae5848f98897"
+      "sha": "d8a19f850a4e9c46984be3bbbd9e8dc7d84746d6"
     },
     "plan-lifecycle": {
       "version": "0.5.0",
@@ -151,7 +151,7 @@
           }
         ]
       },
-      "sha": "e64c1d41dbf9206be4c6026f383e983e1e7f76f6"
+      "sha": "5e15d0123ae5ef45c58998787f7e3bb1ed6fa837"
     }
   }
 }

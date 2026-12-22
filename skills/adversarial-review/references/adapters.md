@@ -6,18 +6,20 @@ these adapters only when the tool exists locally.
 ## Direct Harnesses
 
 Use direct commands when available. Keep each reviewer independent and write
-outputs to separate files.
+outputs to separate files. Write the brief to `review-target.md` and require it
+to exist and be non-empty before invoking any reviewer:
 
 ```bash
-grok -p "$(cat review-target.md)" > findings-grok.md
-codex exec "$(cat review-target.md)" > findings-codex.md
-claude -p "$(cat review-target.md)" > findings-claude.md
+test -s review-target.md || { echo 'missing review brief' >&2; exit 1; }
 ```
 
-Grok also accepts a file prompt:
+Pass the brief through a prompt-file flag or stdin redirection rather than
+interpolating its contents into the command line:
 
 ```bash
 grok --prompt-file review-target.md > findings-grok.md
+codex exec - < review-target.md > findings-codex.md
+claude -p < review-target.md > findings-claude.md
 ```
 
 Adjust command flags for the local harness. The important constraints are:

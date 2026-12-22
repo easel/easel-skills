@@ -89,8 +89,18 @@ def validate_named_items(
     return seen
 
 
-def validate_mappings(spec: dict[str, Any], errors: list[str]) -> None:
+def entity_name(reference: str) -> str:
+    return reference.split(".", 1)[0]
+
+
+def validate_mappings(
+    spec: dict[str, Any],
+    errors: list[str],
+    source_names: set[str],
+    target_names: set[str],
+) -> None:
     target_counts: dict[str, int] = {}
+    mapping_ids: set[str] = set()
     for index, mapping in enumerate(spec.get("mappings", [])):
         location = f"$.mappings[{index}]"
         if not isinstance(mapping, dict):
@@ -101,6 +111,12 @@ def validate_mappings(spec: dict[str, Any], errors: list[str]) -> None:
         require_string(errors, mapping, "target", location)
         require_array(errors, mapping, "sources", location)
         require_string(errors, mapping, "transform", location)
+
+        mapping_id = mapping.get("id")
+        if isinstance(mapping_id, str) and mapping_id.strip():
+            if mapping_id in mapping_ids:
+                fail(errors, location, f"duplicate id '{mapping_id}'")
+            mapping_ids.add(mapping_id)
 
         sources = mapping.get("sources")
         if isinstance(sources, list):
@@ -115,6 +131,14 @@ def validate_mappings(spec: dict[str, Any], errors: list[str]) -> None:
             for source_index, source in enumerate(sources):
                 if not isinstance(source, str) or not source.strip():
                     fail(errors, f"{location}.sources[{source_index}]", "must be a non-empty string")
+                else:
+                    source_entity = entity_name(source)
+                    if source_entity not in source_names:
+                        fail(
+                            errors,
+                            f"{location}.sources[{source_index}]",
+                            f"source entity '{source_entity}' is not declared in sources",
+                        )
 
         if "required" in mapping and not isinstance(mapping["required"], bool):
             fail(errors, location, "'required' must be boolean when present")
@@ -126,6 +150,13 @@ def validate_mappings(spec: dict[str, Any], errors: list[str]) -> None:
         target = mapping.get("target")
         if isinstance(target, str) and target.strip():
             target_counts[target] = target_counts.get(target, 0) + 1
+            target_entity = entity_name(target)
+            if target_entity not in target_names:
+                fail(
+                    errors,
+                    location,
+                    f"target entity '{target_entity}' is not declared in targets",
+                )
 
     for target, count in sorted(target_counts.items()):
         if count > 1:
@@ -203,14 +234,24 @@ def validate_spec(spec: Any) -> list[str]:
         return ["$: spec must be a JSON object"]
 
     validate_top_level(spec, errors)
+    source_names: set[str] = set()
+    target_names: set[str] = set()
     if isinstance(spec.get("sources"), list):
-        validate_named_items(errors, spec["sources"], "$.sources")
+        source_names = validate_named_items(errors, spec["sources"], "$.sources")
     if isinstance(spec.get("targets"), list):
-        validate_named_items(errors, spec["targets"], "$.targets")
+        target_names = validate_named_items(errors, spec["targets"], "$.targets")
     if isinstance(spec.get("canonical_names"), list):
         validate_named_items(errors, spec["canonical_names"], "$.canonical_names", "canonical")
 
-    validate_mappings(spec, errors)
+    if (
+        isinstance(spec.get("mappings"), list)
+        and not spec["mappings"]
+        and isinstance(spec.get("targets"), list)
+        and spec["targets"]
+    ):
+        fail(errors, "$.mappings", "must not be empty when targets are declared")
+
+    validate_mappings(spec, errors, source_names, target_names)
     validate_extraction_rules(spec, errors)
     validate_survivorship(spec, errors)
     return errors

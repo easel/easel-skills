@@ -16,10 +16,12 @@ IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_.$-]*")
 def load_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except OSError as exc:
-        raise SystemExit(f"Could not read schema: {exc}") from exc
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"Could not read schema: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
     except json.JSONDecodeError as exc:
-        raise SystemExit(f"Invalid JSON schema: {exc}") from exc
+        print(f"Invalid JSON schema: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
 
 
 def as_name(value: Any) -> str | None:
@@ -38,6 +40,8 @@ def column_names(value: Any) -> set[str]:
     if isinstance(value, dict):
         raw_columns = (
             value.get("columns")
+            or value.get("cols")
+            or value.get("col")
             or value.get("fields")
             or value.get("schema")
             or value.get("properties")
@@ -121,7 +125,23 @@ def main() -> int:
     docs_path = Path(args.docs)
     tables = table_records(load_json(schema_path))
     if not tables:
-        raise SystemExit("No tables found in schema JSON")
+        print("No tables found in schema JSON", file=sys.stderr)
+        return 2
+
+    tables_without_columns = sorted(
+        name for name, columns in tables.items() if not columns
+    )
+    if tables_without_columns:
+        message = (
+            "Warning: table(s) have no parseable columns; "
+            "check schema column keys (columns, cols, col, fields, schema, properties): "
+            + ", ".join(tables_without_columns)
+        )
+        if args.json:
+            print(json.dumps({"error": message, "tables_without_columns": tables_without_columns}, indent=2))
+        else:
+            print(message, file=sys.stderr)
+        return 2
 
     mentioned = markdown_identifiers(docs_path)
     schema_tables = set(tables)

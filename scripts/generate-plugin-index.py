@@ -2,6 +2,7 @@
 """Generate Grok marketplace plugin-index.json from skill and plugin metadata."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -127,12 +128,29 @@ def build_index() -> dict:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Generate the Grok marketplace plugin index. Inputs always "
+        "come from the repository; --dest only redirects where the index is written."
+    )
+    parser.add_argument(
+        "--dest",
+        type=Path,
+        default=None,
+        help="write .grok-plugin/plugin-index.json under this directory instead of the repository root",
+    )
+    args = parser.parse_args()
+
     index = build_index()
-    out_dir = ROOT / ".grok-plugin"
+    out_base = args.dest if args.dest is not None else ROOT
+    out_dir = out_base / ".grok-plugin"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "plugin-index.json"
     out_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
-    print(f"OK: wrote {out_path.relative_to(ROOT)} ({len(index['plugins'])} plugins)")
+    try:
+        shown = out_path.relative_to(ROOT)
+    except ValueError:
+        shown = out_path
+    print(f"OK: wrote {shown} ({len(index['plugins'])} plugins)")
     return 0
 
 

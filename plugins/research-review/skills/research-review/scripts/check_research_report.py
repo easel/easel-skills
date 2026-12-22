@@ -10,7 +10,9 @@ from pathlib import Path
 
 HEADING_RE = re.compile(r"(?m)^#{1,6}\s+(.+?)\s*$")
 LINK_RE = re.compile(
-    r"\[[^\]]+\]\([^)]+\)|https?://\S+|(?:^|[\s`])(?:\.{0,2}/)?[\w.-]+(?:/[\w.-]+)+",
+    r"\[[^\]]+\]\([^)]+\)|https?://\S+"
+    r"|(?:^|[\s`])(?:\.{1,2}/|/)[\w./-]+"
+    r"|(?:^|[\s`])(?:[\w.-]+/)+[\w.-]*\.(?:md|py|json|yaml|yml|csv|txt|sql|ipynb|sh|toml|ts|tsx|js|jsx|go|rs|java|rb|php|html|css|xml|pdf)\b",
     re.MULTILINE,
 )
 DATE_RE = re.compile(r"\b(?:20\d{2}-\d{2}-\d{2}|20\d{2}|as of)\b", re.IGNORECASE)

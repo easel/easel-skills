@@ -46,8 +46,9 @@ bash scripts/validate.sh
 ```
 
 `scripts/prepare.sh` regenerates marketplace skill copies and
-`.grok-plugin/plugin-index.json`. `scripts/validate.sh` re-runs prepare and
-fails if those paths have unstaged drift, then runs package, syntax, and
+`.grok-plugin/plugin-index.json`. `scripts/validate.sh` compares a fresh
+copy generated in a temporary directory against the checked-in files, writes
+nothing, and fails on any difference, then runs package, syntax, and
 Sloptimizer checks.
 
 Optionally validate Grok plugin manifests:

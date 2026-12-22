@@ -133,6 +133,8 @@ def validate_plugin() -> None:
     version = require_string(manifest, "version", "plugin")
     if SEMVER_RE.fullmatch(version) is None:
         fail("plugin.version must be semantic version syntax")
+    if version != PLUGIN_VERSION:
+        fail(f"plugin.version must be {PLUGIN_VERSION}")
     require_string(manifest, "description", "plugin")
     if manifest.get("skills") != "./skills/":
         fail("plugin.skills must be ./skills/")
@@ -193,6 +195,8 @@ def validate_claude_plugin() -> None:
     version = require_string(manifest, "version", "claude-plugin")
     if SEMVER_RE.fullmatch(version) is None:
         fail("claude-plugin.version must be semantic version syntax")
+    if version != PLUGIN_VERSION:
+        fail(f"claude-plugin.version must be {PLUGIN_VERSION}")
     require_string(manifest, "description", "claude-plugin")
     author = manifest.get("author")
     if not isinstance(author, dict):
@@ -322,6 +326,12 @@ def validate_package_yaml() -> None:
     ):
         if required not in text:
             fail(f"package.yaml missing {required}")
+    match = re.search(r"(?m)^version:\s*(\S+)", text)
+    if match is None:
+        fail("package.yaml missing version")
+    version = match.group(1).strip("'\"")
+    if version != PLUGIN_VERSION:
+        fail(f"package.yaml version must be {PLUGIN_VERSION}")
 
 
 def validate_marketplace_wrapper(marketplace_plugins: set[str]) -> None:
@@ -345,8 +355,11 @@ def validate_marketplace_wrapper(marketplace_plugins: set[str]) -> None:
                 fail(f"marketplace wrapper missing plugins/{name}/{child}")
         for manifest_path in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json"):
             manifest = load_json(wrapper / manifest_path)
-            if require_string(manifest, "name", f"plugins/{name}/{manifest_path}") != name:
+            label = f"plugins/{name}/{manifest_path}"
+            if require_string(manifest, "name", label) != name:
                 fail(f"plugins/{name}/{manifest_path} name must be {name}")
+            if require_string(manifest, "version", label) != PLUGIN_VERSION:
+                fail(f"{label} version must be {PLUGIN_VERSION}")
 
         exposed_skills = wrapper_skill_names(name)
         if name == "all":
