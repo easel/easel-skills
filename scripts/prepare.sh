@@ -5,9 +5,6 @@
 #   - plugins/*/skills/** marketplace skill copies
 #   - .grok-plugin/plugin-index.json marketplace catalog
 #
-# Optional --dest DIR materializes the refreshed artifacts under DIR instead
-# of the repository tree, so validation can inspect prepared output without
-# rewriting the worktree. The default destination is the repository itself.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

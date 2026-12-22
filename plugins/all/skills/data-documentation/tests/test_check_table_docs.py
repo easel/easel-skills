@@ -34,19 +34,16 @@ class CheckTableDocsTests(unittest.TestCase):
 
     def test_cols_key_parsed_and_missing_columns_fail(self):
         schema = {"tables": [{"name": "orders", "cols": ["id", "status"]}]}
-        # Docs mention the table but not its columns — should fail coverage, not pass with 0 columns.
         result = self.run_script(schema, "# Data\n\nThe orders table holds rows.\n")
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Schema columns: 2", result.stdout)
 
     def test_table_with_unparsed_columns_exits_nonzero(self):
-        # Legacy key "cols" ignored before fix → 0 columns → silent pass; must fail after fix.
         schema = {"tables": [{"name": "orders", "cols": ["id"]}]}
         result = self.run_script(schema, "# docs\n\norders id\n")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_zero_column_table_exits_nonzero(self):
-        # Table record with no recognizable column list must not exit 0.
         schema = {"tables": [{"name": "orders", "meta": {"owner": "analytics"}}]}
         result = self.run_script(schema, "# docs\n\norders\n")
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)

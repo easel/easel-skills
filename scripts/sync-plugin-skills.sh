@@ -2,8 +2,6 @@
 # Sync canonical skills/ into marketplace plugin wrappers.
 #
 # skills/ is the source of truth. Do not edit plugins/*/skills/ by hand.
-# Optional --dest DIR redirects the written plugin tree (default: the repo
-# root), letting callers stage prepared output without touching the worktree.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

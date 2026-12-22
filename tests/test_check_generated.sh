@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Regression test for scripts/check-generated.sh.
 #
-# Verifying generated artifacts must never rewrite plugins/ or
-# .grok-plugin/plugin-index.json in the worktree: drift is reported and
-# scripts/prepare.sh stays the only in-place refresh path.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,7 +38,6 @@ name: demo
 description: Demo skill used by the check-generated regression test.
 ---
 
-# Demo
 EOF
 
 cat > "$FIX/.agents/plugins/marketplace.json" <<'EOF'
@@ -55,14 +50,11 @@ cat > "$FIX/.agents/plugins/marketplace.json" <<'EOF'
 }
 EOF
 
-# Start from a fully prepared fixture.
 (cd "$FIX" && bash scripts/prepare.sh >/dev/null)
 
 run_check
 [[ "$LAST_RC" -eq 0 ]] || fail "clean fixture should pass check-generated (rc=$LAST_RC)"
 
-# A hand edit under plugins/ must be reported, preserved, and only cleared by
-# an explicit prepare.
 MARKER='local-hand-edit-marker'
 echo "$MARKER" >> "$FIX/plugins/demo/skills/demo/SKILL.md"
 run_check
@@ -73,22 +65,18 @@ grep -q "$MARKER" "$FIX/plugins/demo/skills/demo/SKILL.md" \
 run_check
 [[ "$LAST_RC" -eq 0 ]] || fail 'explicit prepare should clear drift and restore a passing check'
 
-# Editing canonical skills/ without preparing must be reported, not silently
-# synced into the wrappers.
 cat > "$FIX/skills/demo/SKILL.md" <<'EOF'
 ---
 name: demo
 description: Edited without preparing, so wrappers and index are stale.
 ---
 
-# Demo
 EOF
 run_check
 [[ "$LAST_RC" -ne 0 ]] || fail 'unprepared canonical-skill edits should be reported as drift'
 ! grep -q 'Edited without preparing' "$FIX/plugins/demo/skills/demo/SKILL.md" \
   || fail 'check-generated refreshed wrappers instead of reporting drift'
 
-# In a git checkout, a corrupted plugin-index.json must be reported and kept.
 (cd "$FIX" && bash scripts/prepare.sh >/dev/null)
 run_check
 [[ "$LAST_RC" -eq 0 ]] || fail 'fixture should pass check-generated after preparing'
