@@ -43,7 +43,7 @@
           }
         ]
       },
-      "sha": "3afa0a4a6d1e527d6253016aff333e1b095e9cc3"
+      "sha": "5e68e52cefecb05cd18badd06f61edfaf13c98c2"
     },
     "sloptimizer": {
       "version": "0.5.0",
@@ -139,7 +139,7 @@
           }
         ]
       },
-      "sha": "ce77cc3b3140aa22a1ce398d74b0ae5848f98897"
+      "sha": "d8a19f850a4e9c46984be3bbbd9e8dc7d84746d6"
     },
     "plan-lifecycle": {
       "version": "0.5.0",
