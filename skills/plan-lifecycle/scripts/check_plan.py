@@ -31,7 +31,7 @@ def main(argv: list[str]) -> int:
     path = Path(argv[1])
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         print(f"{path}: cannot read file: {exc}", file=sys.stderr)
         return 2
     headings = {normalize(match.group(1)) for match in SECTION_RE.finditer(text)}
