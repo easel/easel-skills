@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Sync canonical skills/ into marketplace plugin wrappers.
-#
-# skills/ is the source of truth. Do not edit plugins/*/skills/ by hand.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

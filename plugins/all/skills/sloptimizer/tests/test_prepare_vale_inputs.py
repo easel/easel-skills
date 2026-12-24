@@ -41,19 +41,15 @@ class PrepareValeInputsTests(unittest.TestCase):
             note.write_text("---\ntitle: x\n---\n\n# Title\n", encoding="utf-8")
             before = snapshot(root)
 
-            # Valid inputs against a populated root: refuse, do not delete.
             result = self.run_script(root, note)
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertEqual(snapshot(root), before)
 
-            # A typo'd input must also exit 2 without touching the root,
-            # i.e. validation happens before any filesystem mutation.
             result = self.run_script(root, Path(tmp) / "typo.md")
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn("no such file", result.stderr)
             self.assertEqual(snapshot(root), before)
 
-            # Sanity: a fresh root still works end to end.
             fresh = Path(tmp) / "fresh"
             result = self.run_script(fresh, note)
             self.assertEqual(result.returncode, 0, result.stderr)

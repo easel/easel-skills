@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Regenerate derived packaging artifacts from canonical skills/.
-#
-# Refreshes:
-#   - plugins/*/skills/** marketplace skill copies
-#   - .grok-plugin/plugin-index.json marketplace catalog
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

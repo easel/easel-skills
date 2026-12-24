@@ -82,8 +82,6 @@ esac
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "${tmp_dir}"' EXIT
 
-# A .pptx is a deck: extract its text with pptx-text.py and audit it as slides.
-# Without an explicit --target, a deck switches the target to slide.
 has_pptx=false
 path_map="${tmp_dir}/paths.sed"
 : > "${path_map}"
@@ -107,8 +105,6 @@ for index in "${!args[@]}"; do
   fi
 done
 if [[ "${has_pptx}" == true && "${total_shapes}" -eq 0 ]]; then
-  # A deck that yields no text would otherwise audit clean without any of its
-  # content being checked; treat an empty extraction as a failure.
   echo "slop-audit: no text shapes extracted from the deck(s); refusing to report a clean audit" >&2
   exit 2
 fi
@@ -116,7 +112,6 @@ if [[ "${has_pptx}" == true && "${target_explicit}" == false ]]; then
   target="slide"
 fi
 
-# Findings on extracted deck text are reported against the .pptx path.
 report() {
   if [[ -s "${path_map}" ]]; then
     sed -f "${path_map}" "$1"
@@ -153,9 +148,6 @@ case "${profile}" in
     ;;
 esac
 
-# Audience is independent of layout: a deck is read by people outside the team,
-# so the slide target defaults to external; a customer-facing document or a web
-# page opts in with --audience external.
 case "${audience}" in
   "")
     if [[ "${target}" == slide ]]; then audience="external"; else audience="internal"; fi
@@ -199,11 +191,6 @@ if [[ "${changed}" == true ]]; then
     echo "slop-audit: --changed requires git inside a work tree" >&2
     exit 2
   fi
-  # Union of unstaged tracked changes, staged changes, and untracked files;
-  # any one of them alone would otherwise let prose through unchecked.
-  # -z keeps non-ASCII names unquoted; paths are repo-root-relative, so
-  # resolve them against the top level to work from any subdirectory; skip
-  # entries that no longer exist (e.g. staged and then moved away).
   repo_root="$(git rev-parse --show-toplevel)"
   args=()
   while IFS= read -r -d '' changed_file; do
@@ -229,15 +216,12 @@ if [[ "${#args[@]}" -eq 0 ]]; then
   exit 2
 fi
 
-# A titles-only outline or a list of one-line claims: every line is a headline.
 if [[ "${target}" == headline ]]; then
   exec python3 "${script_dir}/headline-audit.py" --all-lines "${audience_args[@]}" "${args[@]}"
 fi
 
 vale_status=0
 if [[ "${vale_available}" == true ]]; then
-  # Write to a file first so the exit status is visible; a process substitution
-  # would hide a failure behind the while-read.
   if ! python3 "${script_dir}/prepare-vale-inputs.py" \
       "${tmp_dir}/inputs" "${args[@]}" > "${tmp_dir}/vale-args"; then
     exit 2
@@ -266,17 +250,14 @@ raw_status=$?
 set -e
 report "${tmp_dir}/raw.out"
 
-# 2 from the raw audit means a path could not be read; that is a usage error.
 if [[ "${raw_status}" -eq 2 ]]; then
   exit 2
 fi
 
 set +e
 if [[ "${target}" == slide ]]; then
-  # Titles get the headline rules; every other text shape gets the slide rules.
   python3 "${script_dir}/headline-audit.py" --slide "${audience_args[@]}" "${args[@]}" > "${tmp_dir}/headline.out"
 else
-  # Headings, standalone labels, and within-section restatement; Vale sees none of them.
   python3 "${script_dir}/headline-audit.py" "${audience_args[@]}" "${args[@]}" > "${tmp_dir}/headline.out"
 fi
 headline_status=$?

@@ -22,7 +22,6 @@ PROFILE_STYLES = {
     "results": ["Sloptimizer", "SloptimizerResults"],
     "strict": ["Sloptimizer", "SloptimizerResults"],
 }
-# `--audience external` adds the external-register style on top of the profile styles.
 AUDIENCE_STYLES = {
     "internal": [],
     "external": ["SloptimizerExternal"],

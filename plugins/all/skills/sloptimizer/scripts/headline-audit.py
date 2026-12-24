@@ -58,8 +58,6 @@ DEFAULT_MAX_WORDS = 10
 TARGET_WORDS = 8
 STYLES = Path(__file__).resolve().parent.parent / "assets/vale/styles"
 MANNERED_RULE = STYLES / "Sloptimizer/ManneredProse.yml"
-# External-audience phrase lists live in the SloptimizerExternal Vale style;
-# headings are outside those rules' scope, so titles get the same tokens here.
 EXTERNAL_TOKEN_RULES = (
     ("StatusJargon", STYLES / "SloptimizerExternal/StatusJargon.yml",
      "Invented status. Use a state the reader already knows: in use, built, specified, idea, not adopted, retired."),
@@ -152,17 +150,11 @@ def words(text: str) -> int:
 
 def _reversal(h: str) -> str | None:
     patterns = (
-        # "..., and the practice behind it is not"
         rf"\b(?:(?:is|are|was|were|do|does|did|has|have|had|will|can|could|should)\s+not|(?:isn|aren|wasn|weren|doesn|don|hasn|haven){APOS}t)\s*[.!]?$",
-        # "a methodology you adopt, not a platform you join"
         r",\s*not\s+(?:a|an|the|your|our|their|just|only|merely|simply|because)\b",
-        # "Not a tool. A method."
         r"^not\s+(?:a|an|the|just|only|because)\b",
-        # "not just X but Y" / "not X, but Y"
         r"\bnot\s+[^,;.]{1,40}?,?\s+but\s+\w",
-        # "isn't X; it's Y"
         rf"\b(?:isn{APOS}t|aren{APOS}t|is not|are not|doesn{APOS}t|don{APOS}t)\b[^,;.]{{1,60}}[,;.]\s*(?:it{APOS}s|it is|they{APOS}re|they are|but)\b",
-        # "Less process, more shipping"
         r"^(?:less|fewer|more)\b[^,]{1,40},\s*(?:less|fewer|more)\b",
     )
     return _first(h, patterns)
@@ -266,8 +258,6 @@ def _vale_tokens(path: Path) -> tuple[str, ...]:
     return tuple(tokens)
 
 
-# Sentence prose gets these from Vale (`Sloptimizer.ManneredProse`); headings are
-# outside that rule's scope, so the headline audit reuses the same token list.
 MANNERED = _vale_tokens(MANNERED_RULE)
 
 
@@ -314,7 +304,6 @@ def _shouting_label(h: str) -> str | None:
         return None
     n = words(h)
     starts_question = re.match(r"^(?:WHAT|WHY|HOW|WHERE|WHEN|WHO)\b", h.strip())
-    # "WHAT WE DO" is the web eyebrow; "IN USE" and "API SDK CLI" are labels and pass.
     if (n >= 4 and len(letters) >= 12) or (n >= 2 and starts_question):
         return h.strip()
     return None
@@ -562,7 +551,6 @@ def iter_units(path: Path, all_lines: bool = False, slide: bool = False):
                 yield line_number, text, "shape", section, shape
             continue
         if LIST_MARKER.match(stripped):
-            # List items are parallel by design; not labels, not restatement candidates.
             yield from flush()
             continue
         para.append((line_number, scrub_inline(stripped)))
@@ -593,8 +581,6 @@ def main() -> int:
     external = args.audience == "external" or (args.audience is None and (args.slide or args.all_lines))
     label_rules = args.slide or args.all_lines or external
 
-    # A missing path is a usage error, never a silent pass; collect them all
-    # up front so one typo cannot hide among valid inputs.
     missing = [raw for raw in args.paths if not Path(raw).is_file()]
     if missing:
         for raw in missing:

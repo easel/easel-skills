@@ -28,8 +28,6 @@ REDUNDANCY_AUDIT = SCRIPTS / "redundancy-audit.py"
 LONG_HEADLINE = (
     "the quarterly review committee approved every proposed migration step "
     "after checking the rollout timeline against the delivery calendar")
-# A paragraph above MIN_WORDS, written identically into two changed files so
-# redundancy-audit.py must compare across the staged/untracked boundary.
 PARAGRAPH = (
     "the platform team documented the deployment procedure so that every "
     "service owner can reproduce the release checklist without asking the "
@@ -58,12 +56,9 @@ class ChangedProseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(Path(tmp))
 
-            # Staged but never committed.
             (repo / "staged.md").write_text(f"{LONG_HEADLINE}\n\n{PARAGRAPH}\n", encoding="utf-8")
             git(repo, "add", "staged.md")
-            # Untracked.
             (repo / "untracked.md").write_text(f"{PARAGRAPH}\n", encoding="utf-8")
-            # Modified in the work tree, left unstaged.
             (repo / "base.md").write_text(
                 "# Base\n\nan initial committed note\n\n## Update\n\n"
                 f"{LONG_HEADLINE}\n", encoding="utf-8")
@@ -78,8 +73,6 @@ class ChangedProseTests(unittest.TestCase):
 
             redundancy = subprocess.run([sys.executable, str(REDUNDANCY_AUDIT), "--changed"],
                                         cwd=repo, check=False, text=True, capture_output=True)
-            # Both changed files carry the same paragraph, so the union must
-            # reach the comparison instead of exiting 2 with a usage error.
             self.assertNotEqual(redundancy.returncode, 2,
                                 f"redundancy-audit --changed: {redundancy.stderr}")
             combined = redundancy.stdout + redundancy.stderr
@@ -87,8 +80,6 @@ class ChangedProseTests(unittest.TestCase):
             self.assertIn("untracked.md", combined)
 
     def test_nonascii_untracked_name_survives_git_quoting(self):
-        # git quotes non-ASCII paths ("caf\\303\\251.md") unless told not to;
-        # a quoted name failed the prose-suffix match and vanished silently.
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(Path(tmp))
             (repo / "café.md").write_text(f"{LONG_HEADLINE}\n\n{PARAGRAPH}\n", encoding="utf-8")
@@ -109,8 +100,6 @@ class ChangedProseTests(unittest.TestCase):
             self.assertIn("notes.md", combined)
 
     def test_staged_then_moved_file_is_skipped(self):
-        # `git add doc.md; mv doc.md moved.md`: the index still lists doc.md,
-        # which no longer exists; auditing it must not abort the run.
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(Path(tmp))
             doc = repo / "doc.md"
@@ -131,8 +120,6 @@ class ChangedProseTests(unittest.TestCase):
                                 f"redundancy-audit --changed: {redundancy.stderr}")
 
     def test_changed_from_subdirectory_resolves_repo_root_paths(self):
-        # git prints repo-root-relative paths even from a subdirectory; they
-        # must be resolved against the top level, not treated as cwd-relative.
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(Path(tmp))
             (repo / "sub").mkdir()
