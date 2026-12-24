@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Fail when generated packaging artifacts drift from skills/.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

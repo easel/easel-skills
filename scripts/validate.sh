@@ -3,7 +3,6 @@ set -euo pipefail
 
 bash scripts/check-comments.sh
 
-# Ensure marketplace wrappers and plugin-index match skills/.
 bash scripts/check-generated.sh
 
 python3 scripts/validate.py

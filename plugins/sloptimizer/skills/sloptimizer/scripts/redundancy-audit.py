@@ -45,11 +45,6 @@ def iter_files(paths: list[Path]) -> list[Path]:
 
 
 def changed_files() -> list[Path]:
-    # Union of unstaged tracked changes, staged changes, and untracked files;
-    # any one of them alone would otherwise let prose through unchecked.
-    # -z keeps non-ASCII names unquoted; paths are repo-root-relative, so
-    # resolve them against the top level to work from any subdirectory; skip
-    # entries that no longer exist (e.g. staged and then moved away).
     def run_git(args: list[str], nul: bool = False) -> str:
         cmd = ["git", *args] + (["-z"] if nul else [])
         return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
@@ -73,7 +68,6 @@ def changed_files() -> list[Path]:
             if index == 0:
                 print("redundancy-audit: --changed requires git inside a work tree", file=sys.stderr)
                 raise SystemExit(2)
-            # e.g. a repo with no commits yet has nothing staged against HEAD.
             continue
         names.update(name for name in raw.split("\0") if name)
     return sorted(top / name for name in names

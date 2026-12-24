@@ -182,7 +182,6 @@ def convert(path: Path, with_ids: bool = True, notes: bool = False) -> tuple[str
             try:
                 root = ET.fromstring(archive.read(part))
             except KeyError:
-                # Never skip silently: an unreadable part would shrink the audit.
                 errors.append(f"missing slide part: {part}")
                 continue
             if index > 1:

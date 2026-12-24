@@ -23,8 +23,6 @@ ENUMERATED_OPENER = re.compile(
     re.IGNORECASE,
 )
 
-# Patterns Vale existence rules cannot match reliably (trailing punctuation,
-# clause structure). Run on every profile as suggestions.
 DEFAULT_CHECKS = (
     (
         "SloptimizerRaw.TruthIsFiller",
